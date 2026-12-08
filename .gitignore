@@ -7,5 +7,3 @@ venv/
 # explora_alunos_numba.py; as medições usam os .onnx int8, que ficam versionados
 artefatos/modelos/*.pt
 artefatos/modelos/*.pt.json
-# script local que preenche o .docx (não vai para o repositório)
-preenche_rel03.py
