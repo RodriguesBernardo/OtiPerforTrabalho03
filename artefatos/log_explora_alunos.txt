@@ -1,0 +1,15 @@
+professor Numba fp32: macro-F1 no teste (800) = 0.9205
+aluno_numba_h1024_e6 (int8, verificação): queda de F1 +1.80 p.p. · IC 95% [+1.09, +2.47] · McNemar p=0.000 (139 só a referência acerta, 69 só a variante)
+  -> FORA do orçamento: com 95% de confiança, a queda de F1 passa de 1.09 p.p. (orçamento: 1.00).
+  aluno_numba_h1024_e6: 6.3 M par. · treino 8 s · F1 teste 0.8928 · 6.3 MB
+aluno_numba_h1024_e12 (int8, verificação): queda de F1 -0.37 p.p. · IC 95% [-0.91, +0.13] · McNemar p=0.207 (54 só a referência acerta, 69 só a variante)
+  -> DENTRO do orçamento: com 95% de confiança, a queda de F1 é de no máximo 0.13 p.p. (orçamento: 1.00).
+  aluno_numba_h1024_e12: 6.3 M par. · treino 16 s · F1 teste 0.9145 · 6.3 MB
+aluno_numba_h1536_e6 (int8, verificação): queda de F1 +0.77 p.p. · IC 95% [+0.14, +1.39] · McNemar p=0.022 (96 só a referência acerta, 66 só a variante)
+  -> INCONCLUSIVO: o IC de 95% da queda (0.14 a 1.39 p.p.) cruza o orçamento de 1.00.
+  aluno_numba_h1536_e6: 11.0 M par. · treino 15 s · F1 teste 0.9062 · 11.0 MB
+aluno_numba_h1536_e12 (int8, verificação): queda de F1 -0.12 p.p. · IC 95% [-0.69, +0.42] · McNemar p=0.725 (62 só a referência acerta, 67 só a variante)
+  -> DENTRO do orçamento: com 95% de confiança, a queda de F1 é de no máximo 0.42 p.p. (orçamento: 1.00).
+  aluno_numba_h1536_e12: 11.0 M par. · treino 29 s · F1 teste 0.9121 · 11.0 MB
+
+escolhido pelo F1 no TESTE: aluno_numba_h1024_e12 -> veredito na verificação: DENTRO

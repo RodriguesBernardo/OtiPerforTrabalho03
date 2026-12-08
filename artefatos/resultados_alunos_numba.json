@@ -1,0 +1,118 @@
+{
+  "professor_f1_teste": 0.9204918780526712,
+  "receitas": [
+    {
+      "nome": "aluno_numba_h1024_e6",
+      "h": 1024,
+      "epocas": 6,
+      "parametros_M": 6.298628,
+      "treino_s": 8.396509199985303,
+      "f1_teste_fp32": 0.8927784064423576,
+      "artefato_mb": 6.313323,
+      "f1_verificacao_int8": 0.8945775011370719,
+      "f1_por_classe": [
+        0.8759268413247652,
+        0.8508863399374348,
+        0.9297401347449471,
+        0.9217566885411408
+      ],
+      "alteradas_vs_ref": 226,
+      "conclusao": "FORA",
+      "frase": "FORA do orçamento: com 95% de confiança, a queda de F1 passa de 1.09 p.p. (orçamento: 1.00).",
+      "queda_pp": 1.797159719849739,
+      "ic_inf_pp": 1.0850696415516181,
+      "ic_sup_pp": 2.4720336005378885,
+      "confianca": 0.95,
+      "mcnemar": {
+        "so_ref_acerta": 139,
+        "so_novo_acerta": 69,
+        "p_valor": 1.379008432223487e-06
+      }
+    },
+    {
+      "nome": "aluno_numba_h1024_e12",
+      "h": 1024,
+      "epocas": 12,
+      "parametros_M": 6.298628,
+      "treino_s": 16.481198100023903,
+      "f1_teste_fp32": 0.9145148078179438,
+      "artefato_mb": 6.313323,
+      "f1_verificacao_int8": 0.9162892575944097,
+      "f1_por_classe": [
+        0.9095477386934674,
+        0.895112016293279,
+        0.9324324324324325,
+        0.92806484295846
+      ],
+      "alteradas_vs_ref": 140,
+      "conclusao": "DENTRO",
+      "frase": "DENTRO do orçamento: com 95% de confiança, a queda de F1 é de no máximo 0.13 p.p. (orçamento: 1.00).",
+      "queda_pp": -0.3740159258840414,
+      "ic_inf_pp": -0.9125574581113226,
+      "ic_sup_pp": 0.13301055636305226,
+      "confianca": 0.95,
+      "mcnemar": {
+        "so_ref_acerta": 54,
+        "so_novo_acerta": 69,
+        "p_valor": 0.2066471089849431
+      }
+    },
+    {
+      "nome": "aluno_numba_h1536_e6",
+      "h": 1536,
+      "epocas": 6,
+      "parametros_M": 11.020804,
+      "treino_s": 14.534910200047307,
+      "f1_teste_fp32": 0.9061624244704676,
+      "artefato_mb": 11.040111,
+      "f1_verificacao_int8": 0.9048566116876124,
+      "f1_por_classe": [
+        0.8912071535022354,
+        0.8730650154798761,
+        0.9300530631934395,
+        0.9251012145748988
+      ],
+      "alteradas_vs_ref": 180,
+      "conclusao": "INCONCLUSIVO",
+      "frase": "INCONCLUSIVO: o IC de 95% da queda (0.14 a 1.39 p.p.) cruza o orçamento de 1.00.",
+      "queda_pp": 0.7692486647956853,
+      "ic_inf_pp": 0.14122447967516613,
+      "ic_sup_pp": 1.3947594018017202,
+      "confianca": 0.95,
+      "mcnemar": {
+        "so_ref_acerta": 96,
+        "so_novo_acerta": 66,
+        "p_valor": 0.022405691703594136
+      }
+    },
+    {
+      "nome": "aluno_numba_h1536_e12",
+      "h": 1536,
+      "epocas": 12,
+      "parametros_M": 11.020804,
+      "treino_s": 29.437470000004396,
+      "f1_teste_fp32": 0.9121185498344426,
+      "artefato_mb": 11.040111,
+      "f1_verificacao_int8": 0.9137551344915265,
+      "f1_por_classe": [
+        0.904,
+        0.8900255754475703,
+        0.9319169483341381,
+        0.9290780141843972
+      ],
+      "alteradas_vs_ref": 147,
+      "conclusao": "DENTRO",
+      "frase": "DENTRO do orçamento: com 95% de confiança, a queda de F1 é de no máximo 0.42 p.p. (orçamento: 1.00).",
+      "queda_pp": -0.12060361559571575,
+      "ic_inf_pp": -0.6886337500103248,
+      "ic_sup_pp": 0.4161581947142653,
+      "confianca": 0.95,
+      "mcnemar": {
+        "so_ref_acerta": 62,
+        "so_novo_acerta": 67,
+        "p_valor": 0.724854366971759
+      }
+    }
+  ],
+  "escolhido_pelo_teste": "aluno_numba_h1024_e12"
+}

@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.ipynb_checkpoints/
+# pesos fp32 (cache de treino, até 94 MB cada): regenerados por prepara_numba.py e
+# explora_alunos_numba.py; as medições usam os .onnx int8, que ficam versionados
+artefatos/modelos/*.pt
+artefatos/modelos/*.pt.json
+# script local que preenche o .docx (não vai para o repositório)
+preenche_rel03.py

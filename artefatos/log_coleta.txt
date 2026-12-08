@@ -1,0 +1,634 @@
+
+==============================================================================
+FICHA DE AMBIENTE
+==============================================================================
+onde                   máquina própria (confirme)
+cpu                    Intel(R) Core(TM) i5-10400F CPU @ 2.90GHz
+nucleos_logicos        12
+ram                    15.9 GB
+l3                     
+simd                   SSE42 AVX F16C FMA3 AVX2
+sistema                Windows-11-10.0.26300-SP0
+python                 3.13.6
+nucleos_fisicos        6
+freq_mhz               2901 (máx. 2901)
+cpu_ocupada_pct        5.4
+torch                  2.15.0
+numpy                  2.5.5
+numba                  0.68.1
+onnx                   1.23.2
+onnxruntime            1.29.0
+psutil                 7.1.0
+threads_torch          6
+threads_interop_torch  6
+l3_manual              12 MB (Win32_Processor.L3CacheSize; a sonda não lê L3 no Windows)
+topologia              12 lógicas = 6 núcleos x 2 hyperthreads; pares (0,1) (2,3) (4,5) ...
+replica_0_cpus         [2, 3]
+replica_1_cpus         [4, 5]
+gerador_cpus           [6, 7, 8, 9, 10, 11]
+replica_fisica_cpus    [2, 4]
+energia                desktop na tomada (sem bateria)
+duracao_carga_s        8.0
+aquecimento_carga_s    2.0
+
+==============================================================================
+PONTO DE PARTIDA: serial, 1 chamado por vez, CPUs 2,3, ORT 2 threads
+==============================================================================
+fim_a_fim_A                        p50=    1.65 ms  p95=    2.01 ms  p99=    2.09 ms  CV= 18.6%  n=100
+fim_a_fim_B                        p50=    0.40 ms  p95=    0.47 ms  p99=    0.53 ms  CV= 10.4%  n=100
+fim_a_fim_P                        p50=    1.21 ms  p95=    1.38 ms  p99=    1.54 ms  CV=  8.0%  n=100
+pre_A                              p50=    1.34 ms  p95=    1.71 ms  p99=    1.78 ms  CV= 21.5%  n=100
+pre_B                              p50=    0.16 ms  p95=    0.20 ms  p99=    0.21 ms  CV= 19.2%  n=100
+pre_P                              p50=    0.16 ms  p95=    0.20 ms  p99=    0.21 ms  CV= 19.3%  n=100
+pre_A_n800                         p50=    1.29 ms  p95=    1.68 ms  p99=    1.79 ms  CV= 23.1%  n=800
+pre_B_n800                         p50=    0.16 ms  p95=    0.20 ms  p99=    0.22 ms  CV= 20.6%  n=800
+pre_P_n800                         p50=    0.16 ms  p95=    0.20 ms  p99=    0.21 ms  CV= 20.2%  n=800
+
+==============================================================================
+LOTE: curva latência x lote do modelo (curva_lote, n=100, CPUs 2,3, ORT 2 threads)
+==============================================================================
+
+[A] T02: preprocess_rapido + destilado h1024 int8 (ORT)
+  lote    p50 (ms)    p95 (ms)    ms/item      req/s
+     1        0.19        0.24      0.186       5362
+     2        0.26        0.41      0.129       7775
+     4        0.36        0.42      0.091      11010
+     8        0.65        0.72      0.082      12268
+    16        1.22        1.33      0.076      13103
+    32        2.36        2.47      0.074      13535
+    64        4.63        4.81      0.072      13830
+   128        9.04        9.21      0.071      14157
+   256       17.90       18.19      0.070      14298
+pre A (n=800)                      p50=    1.29 ms  p95=    1.68 ms  p99=    1.79 ms  CV= 23.1%  n=800
+  N do lote dinâmico com T=0 (N x pre_p95 + modelo_p95(N) <= 4.0): 2
+  joelho (dobrar o lote rende < 25% de req/s): lote 8
+  ponto de operação a 800 req/s por réplica: lote 2
+   lote   espera  pre p95  mod p95  p95 fim  cabe?
+      1     0.00     1.68     0.24     1.92  True
+      2     1.25     1.68     0.41     3.34  True
+      4     3.75     1.68     0.42     5.85  False
+      8     8.75     1.68     0.72    11.15  False
+     16    18.75     1.68     1.33    21.76  False
+     32    38.75     1.68     2.47    42.90  False
+     64    78.75     1.68     4.81    85.24  False
+    128   158.75     1.68     9.21   169.64  False
+    256   318.75     1.68    18.19   338.63  False
+
+  simulação (1 trabalhador, chegadas Poisson), custo(k) = k x pre_p50 + modelo_p50(k)
+  chegada   N    T |  lote    p50    p95  util
+      800   1  0.0 |  1.00 2635.03 4475.27  119%  VIOLA
+      800   2  0.0 |  2.00 1999.37 3367.44  114%  VIOLA
+      800   2  0.5 |  2.00 1999.67 3367.51  114%  VIOLA
+      800   2  1.0 |  2.00 1999.67 3367.51  114%  VIOLA
+      800   2  2.0 |  2.00 1999.67 3367.51  114%  VIOLA
+      800   4  0.0 |  4.00 1584.84 2643.63  111%  VIOLA
+      800   4  0.5 |  4.00 1585.49 2644.38  111%  VIOLA
+      800   4  1.0 |  4.00 1585.99 2644.88  111%  VIOLA
+      800   4  2.0 |  4.00 1586.71 2644.43  111%  VIOLA
+      800   8  0.0 |  7.97 1484.64 2467.88  110%  VIOLA
+      800   8  0.5 |  7.98 1485.58 2468.28  110%  VIOLA
+      800   8  1.0 |  7.98 1486.09 2468.31  110%  VIOLA
+      800   8  2.0 |  7.99 1486.97 2469.34  110%  VIOLA
+      800  16  0.0 | 15.87 1433.30 2372.85  110%  VIOLA
+      800  16  0.5 | 15.91 1433.18 2373.33  110%  VIOLA
+      800  16  1.0 | 15.91 1433.50 2372.74  110%  VIOLA
+      800  16  2.0 | 15.92 1434.37 2373.61  110%  VIOLA
+     1600   1  0.0 |  1.00 9458.00 16371.91  238%  VIOLA
+     1600   2  0.0 |  2.00 8822.23 15268.01  228%  VIOLA
+     1600   2  0.5 |  2.00 8823.31 15267.72  228%  VIOLA
+     1600   2  1.0 |  2.00 8823.81 15268.22  228%  VIOLA
+     1600   2  2.0 |  2.00 8824.15 15268.56  228%  VIOLA
+     1600   4  0.0 |  4.00 8407.93 14547.53  222%  VIOLA
+     1600   4  0.5 |  4.00 8408.37 14547.23  222%  VIOLA
+     1600   4  1.0 |  4.00 8408.87 14547.73  222%  VIOLA
+     1600   4  2.0 |  4.00 8409.68 14549.28  222%  VIOLA
+     1600   8  0.0 |  7.99 8308.30 14371.93  221%  VIOLA
+     1600   8  0.5 |  7.99 8308.12 14374.48  221%  VIOLA
+     1600   8  1.0 |  7.99 8309.24 14375.29  221%  VIOLA
+     1600   8  2.0 |  7.99 8309.82 14374.23  221%  VIOLA
+     1600  16  0.0 | 15.94 8254.49 14280.44  220%  VIOLA
+     1600  16  0.5 | 15.95 8256.73 14281.03  220%  VIOLA
+     1600  16  1.0 | 15.95 8255.98 14282.87  220%  VIOLA
+     1600  16  2.0 | 15.96 8258.58 14281.73  220%  VIOLA
+
+[B] Numba: preprocess_numba + aluno h1024 (12 épocas) int8 (ORT)
+  lote    p50 (ms)    p95 (ms)    ms/item      req/s
+     1        0.19        0.23      0.188       5313
+     2        0.25        0.29      0.127       7888
+     4        0.37        0.40      0.092      10927
+     8        0.67        0.78      0.084      11975
+    16        1.23        1.30      0.077      13027
+    32        2.43        4.58      0.076      13145
+    64        4.58        4.70      0.072      13980
+   128        9.04        9.22      0.071      14162
+   256       18.00       18.47      0.070      14222
+pre B (n=800)                      p50=    0.16 ms  p95=    0.20 ms  p99=    0.22 ms  CV= 20.6%  n=800
+  N do lote dinâmico com T=0 (N x pre_p95 + modelo_p95(N) <= 4.0): 8
+  joelho (dobrar o lote rende < 25% de req/s): lote 8
+  ponto de operação a 800 req/s por réplica: lote 2
+   lote   espera  pre p95  mod p95  p95 fim  cabe?
+      1     0.00     0.20     0.23     0.43  True
+      2     1.25     0.20     0.29     1.74  True
+      4     3.75     0.20     0.40     4.35  False
+      8     8.75     0.20     0.78     9.73  False
+     16    18.75     0.20     1.30    20.25  False
+     32    38.75     0.20     4.58    43.53  False
+     64    78.75     0.20     4.70    83.65  False
+    128   158.75     0.20     9.22   168.17  False
+    256   318.75     0.20    18.47   337.42  False
+
+  simulação (1 trabalhador, chegadas Poisson), custo(k) = k x pre_p50 + modelo_p50(k)
+  chegada   N    T |  lote    p50    p95  util
+      800   1  0.0 |  1.00   0.35   0.69   28%
+      800   2  0.0 |  1.03   0.35   0.70   27%
+      800   2  0.5 |  1.33   0.85   0.98   25%
+      800   2  1.0 |  1.55   0.93   1.37   24%
+      800   2  2.0 |  1.80   0.80   2.35   23%
+      800   4  0.0 |  1.04   0.35   0.70   27%
+      800   4  0.5 |  1.40   0.85   1.28   25%
+      800   4  1.0 |  1.79   1.35   1.78   23%
+      800   4  2.0 |  2.50   2.14   2.78   22%
+      800   8  0.0 |  1.04   0.35   0.70   27%
+      800   8  0.5 |  1.40   0.85   1.28   25%
+      800   8  1.0 |  1.80   1.35   1.79   23%
+      800   8  2.0 |  2.61   2.35   3.01   21%
+      800  16  0.0 |  1.04   0.35   0.70   27%
+      800  16  0.5 |  1.40   0.85   1.28   25%
+      800  16  1.0 |  1.80   1.35   1.79   23%
+      800  16  2.0 |  2.61   2.35   3.02   21%
+     1600   1  0.0 |  1.00   0.41   1.17   55%
+     1600   2  0.0 |  1.14   0.38   0.98   53%
+     1600   2  0.5 |  1.57   0.85   1.11   48%
+     1600   2  1.0 |  1.80   0.83   1.40   47%
+     1600   2  2.0 |  1.96   0.79   2.00   46%
+     1600   4  0.0 |  1.16   0.38   1.03   53%
+     1600   4  0.5 |  1.82   1.01   1.36   46%
+     1600   4  1.0 |  2.50   1.38   1.78   43%
+     1600   4  2.0 |  3.41   1.68   2.78   41%
+     1600   8  0.0 |  1.16   0.38   1.03   53%
+     1600   8  0.5 |  1.83   1.04   1.49   46%
+     1600   8  1.0 |  2.62   1.57   2.20   43%
+     1600   8  2.0 |  4.18   2.51   3.46   40%
+     1600  16  0.0 |  1.16   0.38   1.03   53%
+     1600  16  0.5 |  1.83   1.04   1.49   46%
+     1600  16  1.0 |  2.62   1.57   2.20   43%
+     1600  16  2.0 |  4.21   2.56   3.56   40%
+
+[P] Numba: preprocess_numba + professor retreinado int8 (ORT) [tentativa]
+  lote    p50 (ms)    p95 (ms)    ms/item      req/s
+     1        0.97        1.30      0.971       1030
+     2        1.19        1.45      0.596       1678
+     4        1.53        1.75      0.382       2617
+     8        2.55        2.91      0.319       3137
+    16        4.53        4.77      0.283       3530
+    32        8.50        8.67      0.266       3766
+    64       16.40       16.62      0.256       3902
+   128       32.25       32.60      0.252       3969
+   256       63.91       64.48      0.250       4006
+pre P (n=800)                      p50=    0.16 ms  p95=    0.20 ms  p99=    0.21 ms  CV= 20.2%  n=800
+  N do lote dinâmico com T=0 (N x pre_p95 + modelo_p95(N) <= 4.0): 4
+  joelho (dobrar o lote rende < 25% de req/s): lote 8
+  ponto de operação a 800 req/s por réplica: lote 2
+   lote   espera  pre p95  mod p95  p95 fim  cabe?
+      1     0.00     0.20     1.30     1.49  True
+      2     1.25     0.20     1.45     2.89  True
+      4     3.75     0.20     1.75     5.70  False
+      8     8.75     0.20     2.91    11.85  False
+     16    18.75     0.20     4.77    23.72  False
+     32    38.75     0.20     8.67    47.61  False
+     64    78.75     0.20    16.62    95.57  False
+    128   158.75     0.20    32.60   191.55  False
+    256   318.75     0.20    64.48   383.42  False
+
+  simulação (1 trabalhador, chegadas Poisson), custo(k) = k x pre_p50 + modelo_p50(k)
+  chegada   N    T |  lote    p50    p95  util
+      800   1  0.0 |  1.00   4.69  17.91   90%  VIOLA
+      800   2  0.0 |  1.33   1.91   3.76   75%
+      800   2  0.5 |  1.48   1.93   3.83   71%
+      800   2  1.0 |  1.61   2.13   3.86   68%
+      800   2  2.0 |  1.81   2.40   3.86   63%
+      800   4  0.0 |  1.38   1.87   3.05   73%
+      800   4  0.5 |  1.60   2.00   3.17   67%
+      800   4  1.0 |  1.87   2.43   3.28   62%
+      800   4  2.0 |  2.51   3.13   3.83   53%
+      800   8  0.0 |  1.39   1.87   3.08   73%
+      800   8  0.5 |  1.60   2.00   3.19   67%
+      800   8  1.0 |  1.88   2.48   3.36   62%
+      800   8  2.0 |  2.62   3.43   4.52   52%  VIOLA
+      800  16  0.0 |  1.39   1.87   3.08   73%
+      800  16  0.5 |  1.60   2.00   3.19   67%
+      800  16  1.0 |  1.88   2.48   3.36   62%
+      800  16  2.0 |  2.62   3.43   4.52   52%  VIOLA
+     1600   1  0.0 |  1.00 5572.34 9624.93  181%  VIOLA
+     1600   2  0.0 |  2.00 1445.42 2459.51  121%  VIOLA
+     1600   2  0.5 |  2.00 1445.60 2459.68  121%  VIOLA
+     1600   2  1.0 |  2.00 1446.06 2460.14  121%  VIOLA
+     1600   2  2.0 |  2.00 1445.84 2460.09  121%  VIOLA
+     1600   4  0.0 |  2.95   3.44   7.55   98%  VIOLA
+     1600   4  0.5 |  3.07   3.49   7.58   96%  VIOLA
+     1600   4  1.0 |  3.24   3.54   7.67   94%  VIOLA
+     1600   4  2.0 |  3.62   3.82   7.74   90%  VIOLA
+     1600   8  0.0 |  3.12   3.20   6.04   97%  VIOLA
+     1600   8  0.5 |  3.29   3.24   6.04   95%  VIOLA
+     1600   8  1.0 |  3.61   3.34   6.17   92%  VIOLA
+     1600   8  2.0 |  4.69   4.15   6.68   85%  VIOLA
+     1600  16  0.0 |  3.12   3.19   6.04   97%  VIOLA
+     1600  16  0.5 |  3.29   3.23   6.09   95%  VIOLA
+     1600  16  1.0 |  3.63   3.33   6.23   92%  VIOLA
+     1600  16  2.0 |  4.76   4.15   6.81   84%  VIOLA
+
+==============================================================================
+QUALIDADE: lote 1 x lote escolhido, e veredito contra o orçamento
+==============================================================================
+
+[A] T02: preprocess_rapido + destilado h1024 int8 (ORT): macro-F1 em lote 1 = 0.9076
+  lote   2: 7 predições diferentes do lote 1 · F1 0.9093 · queda +0.32 p.p. IC [-0.03, +0.69] -> DENTRO
+  lote   4: 7 predições diferentes do lote 1 · F1 0.9088 · queda +0.37 p.p. IC [+0.02, +0.73] -> DENTRO
+  lote   8: 5 predições diferentes do lote 1 · F1 0.9088 · queda +0.37 p.p. IC [+0.02, +0.75] -> DENTRO
+  lote 256: 9 predições diferentes do lote 1 · F1 0.9088 · queda +0.37 p.p. IC [+0.01, +0.73] -> DENTRO
+A lote 1: queda de F1 +0.50 p.p. · IC 95% [+0.13, +0.88] · McNemar p=0.009 (37 só a referência acerta, 17 só a variante)
+  -> DENTRO do orçamento: com 95% de confiança, a queda de F1 é de no máximo 0.88 p.p. (orçamento: 1.00).
+
+[B] Numba: preprocess_numba + aluno h1024 (12 épocas) int8 (ORT): macro-F1 em lote 1 = 0.9158
+  lote   2: 4 predições diferentes do lote 1 · F1 0.9158 · queda -0.32 p.p. IC [-0.89, +0.19] -> DENTRO
+  lote   4: 9 predições diferentes do lote 1 · F1 0.9158 · queda -0.32 p.p. IC [-0.88, +0.18] -> DENTRO
+  lote   8: 11 predições diferentes do lote 1 · F1 0.9158 · queda -0.32 p.p. IC [-0.88, +0.20] -> DENTRO
+  lote 256: 8 predições diferentes do lote 1 · F1 0.9163 · queda -0.37 p.p. IC [-0.91, +0.13] -> DENTRO
+B lote 1: queda de F1 -0.32 p.p. · IC 95% [-0.87, +0.20] · McNemar p=0.283 (56 só a referência acerta, 69 só a variante)
+  -> DENTRO do orçamento: com 95% de confiança, a queda de F1 é de no máximo 0.20 p.p. (orçamento: 1.00).
+
+[P] Numba: preprocess_numba + professor retreinado int8 (ORT) [tentativa]: macro-F1 em lote 1 = 0.9195
+  lote   2: 0 predições diferentes do lote 1 · F1 0.9195 · queda -0.70 p.p. IC [-1.23, -0.17] -> DENTRO
+  lote   4: 1 predições diferentes do lote 1 · F1 0.9193 · queda -0.67 p.p. IC [-1.19, -0.14] -> DENTRO
+  lote   8: 3 predições diferentes do lote 1 · F1 0.9198 · queda -0.72 p.p. IC [-1.25, -0.17] -> DENTRO
+  lote 256: 4 predições diferentes do lote 1 · F1 0.9200 · queda -0.75 p.p. IC [-1.27, -0.21] -> DENTRO
+P lote 1: queda de F1 -0.70 p.p. · IC 95% [-1.23, -0.17] · McNemar p=0.011 (43 só a referência acerta, 71 só a variante)
+  -> DENTRO do orçamento: com 95% de confiança, a queda de F1 é de no máximo -0.17 p.p. (orçamento: 1.00).
+
+==============================================================================
+CARGA: gerador aberto (carga_aberta), servidor em processos separados
+==============================================================================
+
+## eco (só gerador + IPC)
+carga 200 req/s, 64 thr            p50=    0.64 ms  p95=    1.18 ms  p99=    1.52 ms  CV= 40.6%  n=1556
+  vazão atendida 195 req/s · serviço p50 0.23 ms · atraso do gerador p99 0.68 ms
+  aviso: o gerador atrasou frente às latências; parte do que foi medido é o próprio gerador disputando o GIL. Rodem o serviço em outro processo e usem `fn` como cliente.
+    lote médio 1.00 · utilização 0%
+carga 400 req/s, 64 thr            p50=    0.60 ms  p95=    0.98 ms  p99=    1.29 ms  CV= 33.7%  n=3213
+  vazão atendida 402 req/s · serviço p50 0.22 ms · atraso do gerador p99 0.65 ms
+  aviso: o gerador atrasou frente às latências; parte do que foi medido é o próprio gerador disputando o GIL. Rodem o serviço em outro processo e usem `fn` como cliente.
+    lote médio 1.00 · utilização 0%
+carga 600 req/s, 64 thr            p50=    0.64 ms  p95=    1.19 ms  p99=    1.74 ms  CV= 41.1%  n=4909
+  vazão atendida 614 req/s · serviço p50 0.24 ms · atraso do gerador p99 0.70 ms
+  aviso: o gerador atrasou frente às latências; parte do que foi medido é o próprio gerador disputando o GIL. Rodem o serviço em outro processo e usem `fn` como cliente.
+    lote médio 1.00 · utilização 0%
+carga 800 req/s, 64 thr            p50=    0.62 ms  p95=    0.99 ms  p99=    1.36 ms  CV= 35.1%  n=6526
+  vazão atendida 816 req/s · serviço p50 0.25 ms · atraso do gerador p99 0.65 ms
+  aviso: o gerador atrasou frente às latências; parte do que foi medido é o próprio gerador disputando o GIL. Rodem o serviço em outro processo e usem `fn` como cliente.
+    lote médio 1.00 · utilização 0%
+carga 1000 req/s, 64 thr           p50=    0.59 ms  p95=    0.92 ms  p99=    3.57 ms  CV=455.9%  n=8146
+  vazão atendida 1,018 req/s · serviço p50 0.22 ms · atraso do gerador p99 1.11 ms
+  aviso: o gerador atrasou frente às latências; parte do que foi medido é o próprio gerador disputando o GIL. Rodem o serviço em outro processo e usem `fn` como cliente.
+    lote médio 1.00 · utilização 0%
+carga 1200 req/s, 64 thr           p50=    0.60 ms  p95=    0.91 ms  p99=    1.18 ms  CV= 31.3%  n=9673
+  vazão atendida 1,209 req/s · serviço p50 0.23 ms · atraso do gerador p99 0.61 ms
+  aviso: o gerador atrasou frente às latências; parte do que foi medido é o próprio gerador disputando o GIL. Rodem o serviço em outro processo e usem `fn` como cliente.
+    lote médio 1.00 · utilização 0%
+carga 1400 req/s, 64 thr           p50=    0.60 ms  p95=    0.90 ms  p99=    8.21 ms  CV=451.2%  n=11276
+  vazão atendida 1,409 req/s · serviço p50 0.24 ms · atraso do gerador p99 0.97 ms
+  aviso: o gerador atrasou frente às latências; parte do que foi medido é o próprio gerador disputando o GIL. Rodem o serviço em outro processo e usem `fn` como cliente.
+    lote médio 1.00 · utilização 0%
+carga 1600 req/s, 64 thr           p50=    0.61 ms  p95=    0.92 ms  p99=    1.16 ms  CV= 34.0%  n=12836
+  vazão atendida 1,604 req/s · serviço p50 0.24 ms · atraso do gerador p99 0.61 ms
+  aviso: o gerador atrasou frente às latências; parte do que foi medido é o próprio gerador disputando o GIL. Rodem o serviço em outro processo e usem `fn` como cliente.
+    lote médio 1.00 · utilização 0%
+carga 2000 req/s, 64 thr           p50=    0.60 ms  p95=    0.94 ms  p99=    1.13 ms  CV= 32.7%  n=16053
+  vazão atendida 2,007 req/s · serviço p50 0.24 ms · atraso do gerador p99 0.63 ms
+  aviso: o gerador atrasou frente às latências; parte do que foi medido é o próprio gerador disputando o GIL. Rodem o serviço em outro processo e usem `fn` como cliente.
+    lote médio 1.00 · utilização 0%
+carga 2400 req/s, 64 thr           p50=    0.57 ms  p95=    0.86 ms  p99=    1.05 ms  CV= 36.7%  n=19180
+  vazão atendida 2,398 req/s · serviço p50 0.22 ms · atraso do gerador p99 0.61 ms
+  aviso: o gerador atrasou frente às latências; parte do que foi medido é o próprio gerador disputando o GIL. Rodem o serviço em outro processo e usem `fn` como cliente.
+    lote médio 1.00 · utilização 0%
+carga 2800 req/s, 64 thr           p50=    0.60 ms  p95=    0.97 ms  p99=   42.98 ms  CV=525.2%  n=22394
+  vazão atendida 2,799 req/s · serviço p50 0.24 ms · atraso do gerador p99 18.42 ms
+  aviso: o gerador atrasou frente às latências; parte do que foi medido é o próprio gerador disputando o GIL. Rodem o serviço em outro processo e usem `fn` como cliente.
+    lote médio 1.00 · utilização 0%
+carga 3200 req/s, 64 thr           p50=    0.64 ms  p95=    1.11 ms  p99=   43.56 ms  CV=480.1%  n=25483
+  vazão atendida 3,186 req/s · serviço p50 0.27 ms · atraso do gerador p99 19.77 ms
+  aviso: o gerador atrasou frente às latências; parte do que foi medido é o próprio gerador disputando o GIL. Rodem o serviço em outro processo e usem `fn` como cliente.
+    lote médio 1.00 · utilização 0%
+carga 4000 req/s, 64 thr           p50=    0.69 ms  p95=    1.50 ms  p99=   74.57 ms  CV=486.1%  n=31822
+  vazão atendida 4,017 req/s · serviço p50 0.30 ms · atraso do gerador p99 40.94 ms
+  aviso: o gerador atrasou frente às latências; parte do que foi medido é o próprio gerador disputando o GIL. Rodem o serviço em outro processo e usem `fn` como cliente.
+    lote médio 1.00 · utilização 1%
+
+## A serial (1 proc, ORT 2 thr)
+carga 200 req/s, 64 thr            p50=    2.92 ms  p95=    5.61 ms  p99=    7.46 ms  CV= 36.0%  n=1556
+  vazão atendida 195 req/s · serviço p50 2.48 ms · atraso do gerador p99 0.64 ms
+    lote médio 1.00 · utilização 38%
+carga 400 req/s, 64 thr            p50=    4.28 ms  p95=   13.36 ms  p99=   27.79 ms  CV= 82.9%  n=3213
+  vazão atendida 402 req/s · serviço p50 3.93 ms · atraso do gerador p99 0.65 ms
+    lote médio 1.00 · utilização 71%
+carga 600 req/s, 64 thr            p50=  523.72 ms  p95= 1211.13 ms  p99= 1288.73 ms  CV= 57.3%  n=4909
+  vazão atendida 540 req/s · serviço p50 117.43 ms · atraso do gerador p99 0.86 ms
+    lote médio 1.00 · utilização 93%
+    -> saturou; para a varredura desta configuração
+
+## A lote N=4
+carga 200 req/s, 64 thr            p50=    3.05 ms  p95=    6.60 ms  p99=    7.73 ms  CV= 40.0%  n=1556
+  vazão atendida 195 req/s · serviço p50 2.65 ms · atraso do gerador p99 0.62 ms
+    lote médio 1.39 · utilização 35%
+carga 400 req/s, 64 thr            p50=    5.00 ms  p95=   11.13 ms  p99=   14.60 ms  CV= 51.4%  n=3213
+  vazão atendida 402 req/s · serviço p50 4.65 ms · atraso do gerador p99 0.66 ms
+    lote médio 2.15 · utilização 68%
+carga 600 req/s, 64 thr            p50=   17.32 ms  p95=   53.52 ms  p99=   63.38 ms  CV= 70.7%  n=4909
+  vazão atendida 612 req/s · serviço p50 16.98 ms · atraso do gerador p99 0.63 ms
+    lote médio 3.61 · utilização 93%
+    -> saturou; para a varredura desta configuração
+
+## A 2 threads (1 proc)
+carga 200 req/s, 64 thr            p50=    3.16 ms  p95=    6.93 ms  p99=   10.58 ms  CV= 51.9%  n=1556
+  vazão atendida 195 req/s · serviço p50 2.74 ms · atraso do gerador p99 0.64 ms
+    lote médio 1.00 · utilização 24%
+carga 400 req/s, 64 thr            p50=    5.20 ms  p95=   12.09 ms  p99=   15.42 ms  CV= 53.3%  n=3213
+  vazão atendida 402 req/s · serviço p50 4.85 ms · atraso do gerador p99 0.63 ms
+    lote médio 1.00 · utilização 56%
+carga 600 req/s, 64 thr            p50=  392.22 ms  p95=  808.71 ms  p99=  845.48 ms  CV= 63.7%  n=4909
+  vazão atendida 559 req/s · serviço p50 110.84 ms · atraso do gerador p99 7.58 ms
+    lote médio 1.00 · utilização 92%
+    -> saturou; para a varredura desta configuração
+
+## A 2 processos
+carga 200 req/s, 64 thr            p50=    2.93 ms  p95=    7.15 ms  p99=    9.98 ms  CV= 46.8%  n=1556
+  vazão atendida 195 req/s · serviço p50 2.54 ms · atraso do gerador p99 0.64 ms
+    lote médio 1.00 · utilização 23%
+carga 400 req/s, 64 thr            p50=    4.51 ms  p95=   18.00 ms  p99=   27.57 ms  CV= 82.5%  n=3213
+  vazão atendida 402 req/s · serviço p50 4.14 ms · atraso do gerador p99 0.63 ms
+    lote médio 1.00 · utilização 52%
+carga 600 req/s, 64 thr            p50=   43.04 ms  p95=  138.66 ms  p99=  156.58 ms  CV= 77.7%  n=4909
+  vazão atendida 607 req/s · serviço p50 42.71 ms · atraso do gerador p99 0.64 ms
+    lote médio 1.00 · utilização 91%
+    -> saturou; para a varredura desta configuração
+
+## A 2 processos (2 núcleos físicos)
+carga 200 req/s, 64 thr            p50=    2.60 ms  p95=    4.24 ms  p99=    5.69 ms  CV= 27.4%  n=1556
+  vazão atendida 195 req/s · serviço p50 2.23 ms · atraso do gerador p99 0.63 ms
+    lote médio 1.00 · utilização 18%
+carga 400 req/s, 64 thr            p50=    3.17 ms  p95=   10.69 ms  p99=   17.05 ms  CV= 70.5%  n=3213
+  vazão atendida 402 req/s · serviço p50 2.76 ms · atraso do gerador p99 0.68 ms
+    lote médio 1.00 · utilização 41%
+carga 600 req/s, 64 thr            p50=    3.76 ms  p95=   15.17 ms  p99=   61.33 ms  CV=157.9%  n=4909
+  vazão atendida 614 req/s · serviço p50 3.41 ms · atraso do gerador p99 0.72 ms
+    lote médio 1.00 · utilização 58%
+carga 800 req/s, 64 thr            p50=    8.06 ms  p95=   32.64 ms  p99=   48.92 ms  CV= 88.1%  n=6526
+  vazão atendida 814 req/s · serviço p50 7.67 ms · atraso do gerador p99 0.65 ms
+    lote médio 1.00 · utilização 76%
+carga 1000 req/s, 64 thr           p50=  622.14 ms  p95=  642.53 ms  p99=  651.41 ms  CV= 16.2%  n=8146
+  vazão atendida 970 req/s · serviço p50 64.00 ms · atraso do gerador p99 0.69 ms
+    lote médio 1.00 · utilização 94%
+    -> saturou; para a varredura desta configuração
+
+## B serial (1 proc, ORT 2 thr)
+carga 200 req/s, 64 thr            p50=    1.28 ms  p95=    2.08 ms  p99=    3.82 ms  CV= 36.0%  n=1556
+  vazão atendida 195 req/s · serviço p50 0.88 ms · atraso do gerador p99 0.66 ms
+  aviso: o gerador atrasou frente às latências; parte do que foi medido é o próprio gerador disputando o GIL. Rodem o serviço em outro processo e usem `fn` como cliente.
+    lote médio 1.00 · utilização 13%
+carga 400 req/s, 64 thr            p50=    1.23 ms  p95=    2.16 ms  p99=    3.09 ms  CV= 37.7%  n=3213
+  vazão atendida 402 req/s · serviço p50 0.83 ms · atraso do gerador p99 0.65 ms
+  aviso: o gerador atrasou frente às latências; parte do que foi medido é o próprio gerador disputando o GIL. Rodem o serviço em outro processo e usem `fn` como cliente.
+    lote médio 1.00 · utilização 23%
+carga 600 req/s, 64 thr            p50=    1.23 ms  p95=    2.27 ms  p99=    2.95 ms  CV= 34.4%  n=4909
+  vazão atendida 614 req/s · serviço p50 0.80 ms · atraso do gerador p99 0.63 ms
+  aviso: o gerador atrasou frente às latências; parte do que foi medido é o próprio gerador disputando o GIL. Rodem o serviço em outro processo e usem `fn` como cliente.
+    lote médio 1.00 · utilização 32%
+carga 800 req/s, 64 thr            p50=    1.22 ms  p95=    2.44 ms  p99=    3.94 ms  CV= 93.9%  n=6526
+  vazão atendida 816 req/s · serviço p50 0.79 ms · atraso do gerador p99 0.63 ms
+  aviso: o gerador atrasou frente às latências; parte do que foi medido é o próprio gerador disputando o GIL. Rodem o serviço em outro processo e usem `fn` como cliente.
+    lote médio 1.00 · utilização 39%
+carga 1000 req/s, 64 thr           p50=    1.47 ms  p95=    3.91 ms  p99=   37.66 ms  CV=251.0%  n=8146
+  vazão atendida 1,019 req/s · serviço p50 1.13 ms · atraso do gerador p99 0.75 ms
+  aviso: o gerador atrasou frente às latências; parte do que foi medido é o próprio gerador disputando o GIL. Rodem o serviço em outro processo e usem `fn` como cliente.
+    lote médio 1.00 · utilização 51%
+carga 1200 req/s, 64 thr           p50=    1.39 ms  p95=    3.14 ms  p99=    5.23 ms  CV= 67.0%  n=9673
+  vazão atendida 1,209 req/s · serviço p50 1.10 ms · atraso do gerador p99 0.62 ms
+    lote médio 1.00 · utilização 55%
+carga 1400 req/s, 64 thr           p50=    1.78 ms  p95=    5.46 ms  p99=   10.96 ms  CV= 76.8%  n=11276
+  vazão atendida 1,413 req/s · serviço p50 1.42 ms · atraso do gerador p99 0.63 ms
+    lote médio 1.00 · utilização 64%
+carga 1600 req/s, 64 thr           p50=    2.45 ms  p95=   38.19 ms  p99=   62.50 ms  CV=190.5%  n=12836
+  vazão atendida 1,604 req/s · serviço p50 2.10 ms · atraso do gerador p99 1.25 ms
+  aviso: o gerador atrasou frente às latências; parte do que foi medido é o próprio gerador disputando o GIL. Rodem o serviço em outro processo e usem `fn` como cliente.
+    lote médio 1.00 · utilização 71%
+carga 2000 req/s, 64 thr           p50=  439.04 ms  p95=  745.53 ms  p99=  758.77 ms  CV= 37.1%  n=16053
+  vazão atendida 1,858 req/s · serviço p50 33.94 ms · atraso do gerador p99 9.69 ms
+    lote médio 1.00 · utilização 81%
+    -> saturou; para a varredura desta configuração
+
+## B lote N=8
+carga 200 req/s, 64 thr            p50=    1.38 ms  p95=    1.92 ms  p99=    2.25 ms  CV= 20.3%  n=1556
+  vazão atendida 195 req/s · serviço p50 1.00 ms · atraso do gerador p99 0.62 ms
+    lote médio 1.08 · utilização 14%
+carga 400 req/s, 64 thr            p50=    1.27 ms  p95=    1.93 ms  p99=    2.42 ms  CV= 24.4%  n=3213
+  vazão atendida 402 req/s · serviço p50 0.88 ms · atraso do gerador p99 0.63 ms
+    lote médio 1.16 · utilização 23%
+carga 600 req/s, 64 thr            p50=    1.29 ms  p95=    2.00 ms  p99=    2.60 ms  CV= 26.2%  n=4909
+  vazão atendida 614 req/s · serviço p50 0.94 ms · atraso do gerador p99 0.64 ms
+    lote médio 1.26 · utilização 32%
+carga 800 req/s, 64 thr            p50=    1.35 ms  p95=    2.39 ms  p99=   12.55 ms  CV=262.1%  n=6526
+  vazão atendida 816 req/s · serviço p50 1.01 ms · atraso do gerador p99 1.09 ms
+  aviso: o gerador atrasou frente às latências; parte do que foi medido é o próprio gerador disputando o GIL. Rodem o serviço em outro processo e usem `fn` como cliente.
+    lote médio 1.38 · utilização 40%
+carga 1000 req/s, 64 thr           p50=    1.54 ms  p95=    2.59 ms  p99=    3.41 ms  CV= 32.8%  n=8146
+  vazão atendida 1,019 req/s · serviço p50 1.17 ms · atraso do gerador p99 0.66 ms
+    lote médio 1.56 · utilização 51%
+carga 1200 req/s, 64 thr           p50=    1.59 ms  p95=    2.96 ms  p99=   50.74 ms  CV=286.5%  n=9673
+  vazão atendida 1,209 req/s · serviço p50 1.22 ms · atraso do gerador p99 16.12 ms
+  aviso: o gerador atrasou frente às latências; parte do que foi medido é o próprio gerador disputando o GIL. Rodem o serviço em outro processo e usem `fn` como cliente.
+    lote médio 1.70 · utilização 56%
+carga 1400 req/s, 64 thr           p50=    1.55 ms  p95=    2.80 ms  p99=    3.63 ms  CV= 36.9%  n=11276
+  vazão atendida 1,409 req/s · serviço p50 1.18 ms · atraso do gerador p99 0.64 ms
+    lote médio 1.81 · utilização 60%
+carga 1600 req/s, 64 thr           p50=    1.52 ms  p95=    2.98 ms  p99=   43.48 ms  CV=264.4%  n=12836
+  vazão atendida 1,605 req/s · serviço p50 1.15 ms · atraso do gerador p99 3.73 ms
+  aviso: o gerador atrasou frente às latências; parte do que foi medido é o próprio gerador disputando o GIL. Rodem o serviço em outro processo e usem `fn` como cliente.
+    lote médio 1.94 · utilização 62%
+carga 2000 req/s, 64 thr           p50=    1.75 ms  p95=    3.43 ms  p99=   57.07 ms  CV=276.6%  n=16053
+  vazão atendida 2,007 req/s · serviço p50 1.40 ms · atraso do gerador p99 7.66 ms
+  aviso: o gerador atrasou frente às latências; parte do que foi medido é o próprio gerador disputando o GIL. Rodem o serviço em outro processo e usem `fn` como cliente.
+    lote médio 2.43 · utilização 72%
+carga 2400 req/s, 64 thr           p50=    2.10 ms  p95=    4.54 ms  p99=   62.83 ms  CV=256.1%  n=19180
+  vazão atendida 2,398 req/s · serviço p50 1.73 ms · atraso do gerador p99 1.32 ms
+  aviso: o gerador atrasou frente às latências; parte do que foi medido é o próprio gerador disputando o GIL. Rodem o serviço em outro processo e usem `fn` como cliente.
+    lote médio 3.18 · utilização 80%
+carga 2800 req/s, 64 thr           p50=    2.75 ms  p95=   18.53 ms  p99=   79.68 ms  CV=216.5%  n=22394
+  vazão atendida 2,800 req/s · serviço p50 2.37 ms · atraso do gerador p99 6.68 ms
+  aviso: o gerador atrasou frente às latências; parte do que foi medido é o próprio gerador disputando o GIL. Rodem o serviço em outro processo e usem `fn` como cliente.
+    lote médio 4.47 · utilização 87%
+carga 3200 req/s, 64 thr           p50=    7.59 ms  p95=   88.19 ms  p99=  102.03 ms  CV=120.6%  n=25483
+  vazão atendida 3,159 req/s · serviço p50 7.13 ms · atraso do gerador p99 52.60 ms
+  aviso: o gerador atrasou frente às latências; parte do que foi medido é o próprio gerador disputando o GIL. Rodem o serviço em outro processo e usem `fn` como cliente.
+    lote médio 6.96 · utilização 91%
+    -> saturou; para a varredura desta configuração
+
+## B lote N=8, 2 threads (1 proc)
+carga 200 req/s, 64 thr            p50=    1.35 ms  p95=    1.98 ms  p99=    2.73 ms  CV= 24.7%  n=1556
+  vazão atendida 195 req/s · serviço p50 0.99 ms · atraso do gerador p99 0.66 ms
+    lote médio 1.01 · utilização 8%
+carga 400 req/s, 64 thr            p50=    1.29 ms  p95=    1.92 ms  p99=    2.40 ms  CV= 23.3%  n=3213
+  vazão atendida 402 req/s · serviço p50 0.92 ms · atraso do gerador p99 0.62 ms
+    lote médio 1.03 · utilização 15%
+carga 600 req/s, 64 thr            p50=    1.52 ms  p95=    2.56 ms  p99=    3.23 ms  CV= 29.7%  n=4909
+  vazão atendida 614 req/s · serviço p50 1.12 ms · atraso do gerador p99 0.64 ms
+    lote médio 1.08 · utilização 25%
+carga 800 req/s, 64 thr            p50=    1.70 ms  p95=    4.85 ms  p99=   81.70 ms  CV=327.2%  n=6526
+  vazão atendida 816 req/s · serviço p50 1.32 ms · atraso do gerador p99 47.37 ms
+  aviso: o gerador atrasou frente às latências; parte do que foi medido é o próprio gerador disputando o GIL. Rodem o serviço em outro processo e usem `fn` como cliente.
+    lote médio 1.17 · utilização 35%
+carga 1000 req/s, 64 thr           p50=    1.73 ms  p95=    3.16 ms  p99=    4.13 ms  CV= 37.3%  n=8146
+  vazão atendida 1,019 req/s · serviço p50 1.32 ms · atraso do gerador p99 0.66 ms
+    lote médio 1.20 · utilização 41%
+carga 1200 req/s, 64 thr           p50=    1.72 ms  p95=    3.34 ms  p99=   13.47 ms  CV=238.8%  n=9673
+  vazão atendida 1,209 req/s · serviço p50 1.36 ms · atraso do gerador p99 0.71 ms
+    lote médio 1.26 · utilização 46%
+carga 1400 req/s, 64 thr           p50=    1.79 ms  p95=    3.34 ms  p99=    4.17 ms  CV= 38.1%  n=11276
+  vazão atendida 1,409 req/s · serviço p50 1.44 ms · atraso do gerador p99 0.65 ms
+    lote médio 1.31 · utilização 51%
+carga 1600 req/s, 64 thr           p50=    2.02 ms  p95=    4.28 ms  p99=   40.13 ms  CV=217.1%  n=12836
+  vazão atendida 1,605 req/s · serviço p50 1.68 ms · atraso do gerador p99 11.01 ms
+  aviso: o gerador atrasou frente às latências; parte do que foi medido é o próprio gerador disputando o GIL. Rodem o serviço em outro processo e usem `fn` como cliente.
+    lote médio 1.44 · utilização 58%
+carga 2000 req/s, 64 thr           p50=    2.53 ms  p95=    5.32 ms  p99=   62.58 ms  CV=226.3%  n=16053
+  vazão atendida 2,007 req/s · serviço p50 2.18 ms · atraso do gerador p99 3.81 ms
+  aviso: o gerador atrasou frente às latências; parte do que foi medido é o próprio gerador disputando o GIL. Rodem o serviço em outro processo e usem `fn` como cliente.
+    lote médio 1.72 · utilização 71%
+carga 2400 req/s, 64 thr           p50=    3.37 ms  p95=   42.94 ms  p99=   80.09 ms  CV=205.4%  n=19180
+  vazão atendida 2,398 req/s · serviço p50 3.01 ms · atraso do gerador p99 7.54 ms
+  aviso: o gerador atrasou frente às latências; parte do que foi medido é o próprio gerador disputando o GIL. Rodem o serviço em outro processo e usem `fn` como cliente.
+    lote médio 2.18 · utilização 80%
+carga 2800 req/s, 64 thr           p50=   21.60 ms  p95=   76.25 ms  p99=   96.83 ms  CV= 82.3%  n=22394
+  vazão atendida 2,802 req/s · serviço p50 20.52 ms · atraso do gerador p99 13.61 ms
+  aviso: o gerador atrasou frente às latências; parte do que foi medido é o próprio gerador disputando o GIL. Rodem o serviço em outro processo e usem `fn` como cliente.
+    lote médio 2.88 · utilização 87%
+    -> saturou; para a varredura desta configuração
+
+## B lote N=8, 2 processos
+carga 200 req/s, 64 thr            p50=    1.41 ms  p95=    2.00 ms  p99=    2.46 ms  CV= 25.8%  n=1556
+  vazão atendida 195 req/s · serviço p50 1.03 ms · atraso do gerador p99 0.64 ms
+    lote médio 1.01 · utilização 8%
+carga 400 req/s, 64 thr            p50=    1.39 ms  p95=    2.17 ms  p99=    2.92 ms  CV= 26.6%  n=3213
+  vazão atendida 402 req/s · serviço p50 0.99 ms · atraso do gerador p99 0.62 ms
+    lote médio 1.02 · utilização 16%
+carga 600 req/s, 64 thr            p50=    1.48 ms  p95=    2.96 ms  p99=   32.96 ms  CV=241.6%  n=4909
+  vazão atendida 614 req/s · serviço p50 1.09 ms · atraso do gerador p99 13.19 ms
+  aviso: o gerador atrasou frente às latências; parte do que foi medido é o próprio gerador disputando o GIL. Rodem o serviço em outro processo e usem `fn` como cliente.
+    lote médio 1.07 · utilização 25%
+carga 800 req/s, 64 thr            p50=    1.64 ms  p95=    3.21 ms  p99=    4.33 ms  CV= 37.5%  n=6526
+  vazão atendida 816 req/s · serviço p50 1.27 ms · atraso do gerador p99 0.65 ms
+    lote médio 1.10 · utilização 34%
+carga 1000 req/s, 64 thr           p50=    1.67 ms  p95=    3.68 ms  p99=   20.12 ms  CV=250.2%  n=8146
+  vazão atendida 1,019 req/s · serviço p50 1.30 ms · atraso do gerador p99 0.79 ms
+    lote médio 1.16 · utilização 41%
+carga 1200 req/s, 64 thr           p50=    1.72 ms  p95=    3.67 ms  p99=    5.12 ms  CV= 45.3%  n=9673
+  vazão atendida 1,209 req/s · serviço p50 1.34 ms · atraso do gerador p99 0.63 ms
+    lote médio 1.19 · utilização 47%
+carga 1400 req/s, 64 thr           p50=    1.91 ms  p95=    4.59 ms  p99=   35.83 ms  CV=231.4%  n=11276
+  vazão atendida 1,409 req/s · serviço p50 1.58 ms · atraso do gerador p99 1.09 ms
+  aviso: o gerador atrasou frente às latências; parte do que foi medido é o próprio gerador disputando o GIL. Rodem o serviço em outro processo e usem `fn` como cliente.
+    lote médio 1.27 · utilização 53%
+carga 1600 req/s, 64 thr           p50=    2.27 ms  p95=    5.49 ms  p99=    8.60 ms  CV= 85.8%  n=12836
+  vazão atendida 1,604 req/s · serviço p50 1.89 ms · atraso do gerador p99 0.65 ms
+    lote médio 1.38 · utilização 61%
+carga 2000 req/s, 64 thr           p50=   54.26 ms  p95=  257.22 ms  p99=  281.09 ms  CV=100.0%  n=16053
+  vazão atendida 2,006 req/s · serviço p50 20.41 ms · atraso do gerador p99 6.19 ms
+    lote médio 3.02 · utilização 82%
+    -> saturou; para a varredura desta configuração
+
+## P lote N=4 [tentativa: professor int8]
+carga 200 req/s, 64 thr            p50=    2.57 ms  p95=    3.88 ms  p99=    4.77 ms  CV= 25.0%  n=1556
+  vazão atendida 195 req/s · serviço p50 2.18 ms · atraso do gerador p99 0.66 ms
+    lote médio 1.12 · utilização 31%
+carga 400 req/s, 64 thr            p50=    2.81 ms  p95=    4.42 ms  p99=   17.40 ms  CV=158.0%  n=3213
+  vazão atendida 402 req/s · serviço p50 2.41 ms · atraso do gerador p99 0.71 ms
+    lote médio 1.33 · utilização 54%
+carga 600 req/s, 64 thr            p50=    2.87 ms  p95=    4.70 ms  p99=    5.99 ms  CV= 33.8%  n=4909
+  vazão atendida 614 req/s · serviço p50 2.51 ms · atraso do gerador p99 0.65 ms
+    lote médio 1.58 · utilização 68%
+carga 800 req/s, 64 thr            p50=    3.49 ms  p95=    5.59 ms  p99=    7.03 ms  CV= 29.1%  n=6526
+  vazão atendida 816 req/s · serviço p50 3.12 ms · atraso do gerador p99 0.67 ms
+    lote médio 1.99 · utilização 82%
+carga 1000 req/s, 64 thr           p50=    3.93 ms  p95=   11.73 ms  p99=   68.46 ms  CV=170.1%  n=8146
+  vazão atendida 1,019 req/s · serviço p50 3.57 ms · atraso do gerador p99 8.33 ms
+  aviso: o gerador atrasou frente às latências; parte do que foi medido é o próprio gerador disputando o GIL. Rodem o serviço em outro processo e usem `fn` como cliente.
+    lote médio 2.48 · utilização 87%
+carga 1200 req/s, 64 thr           p50= 1258.49 ms  p95= 2031.90 ms  p99= 2045.02 ms  CV= 59.4%  n=9673
+  vazão atendida 969 req/s · serviço p50 60.41 ms · atraso do gerador p99 3.86 ms
+    lote médio 3.88 · utilização 94%
+    -> saturou; para a varredura desta configuração
+
+==============================================================================
+SISTEMA FINAL: 2 réplicas (CPUs 2,3 e 4,5), variante B, lote dinâmico
+==============================================================================
+  escolhida a partir de: B lote N=8
+## FINAL: 2 réplicas x B lote N=8 (1 proc, ORT 2 thr)
+carga 800 req/s, 64 thr            p50=    1.38 ms  p95=    2.12 ms  p99=   27.16 ms  CV=293.1%  n=6526
+  vazão atendida 816 req/s · serviço p50 1.01 ms · atraso do gerador p99 11.85 ms
+  aviso: o gerador atrasou frente às latências; parte do que foi medido é o próprio gerador disputando o GIL. Rodem o serviço em outro processo e usem `fn` como cliente.
+    lote médio 1.06 · utilização 28%
+carga 1200 req/s, 64 thr           p50=    1.49 ms  p95=    2.30 ms  p99=    2.99 ms  CV= 29.3%  n=9673
+  vazão atendida 1,209 req/s · serviço p50 1.13 ms · atraso do gerador p99 0.66 ms
+    lote médio 1.12 · utilização 43%
+carga 1600 req/s, 64 thr           p50=    1.44 ms  p95=    2.29 ms  p99=   17.41 ms  CV=267.6%  n=12836
+  vazão atendida 1,604 req/s · serviço p50 1.07 ms · atraso do gerador p99 1.24 ms
+  aviso: o gerador atrasou frente às latências; parte do que foi medido é o próprio gerador disputando o GIL. Rodem o serviço em outro processo e usem `fn` como cliente.
+    lote médio 1.19 · utilização 49%
+carga 2000 req/s, 64 thr           p50=    1.82 ms  p95=    4.35 ms  p99=   62.50 ms  CV=287.4%  n=16053
+  vazão atendida 2,008 req/s · serviço p50 1.42 ms · atraso do gerador p99 24.25 ms
+  aviso: o gerador atrasou frente às latências; parte do que foi medido é o próprio gerador disputando o GIL. Rodem o serviço em outro processo e usem `fn` como cliente.
+    lote médio 1.44 · utilização 67%
+carga 2400 req/s, 64 thr           p50=    1.58 ms  p95=    2.86 ms  p99=   41.58 ms  CV=281.7%  n=19180
+  vazão atendida 2,398 req/s · serviço p50 1.22 ms · atraso do gerador p99 9.23 ms
+  aviso: o gerador atrasou frente às latências; parte do que foi medido é o próprio gerador disputando o GIL. Rodem o serviço em outro processo e usem `fn` como cliente.
+    lote médio 1.47 · utilização 67%
+carga 3200 req/s, 64 thr           p50=    1.78 ms  p95=    3.20 ms  p99=   51.89 ms  CV=269.1%  n=25483
+  vazão atendida 3,186 req/s · serviço p50 1.40 ms · atraso do gerador p99 7.81 ms
+  aviso: o gerador atrasou frente às latências; parte do que foi medido é o próprio gerador disputando o GIL. Rodem o serviço em outro processo e usem `fn` como cliente.
+    lote médio 1.81 · utilização 76%
+carga 4000 req/s, 64 thr           p50=    2.61 ms  p95=    8.57 ms  p99=  112.33 ms  CV=274.1%  n=31822
+  vazão atendida 3,977 req/s · serviço p50 2.19 ms · atraso do gerador p99 41.50 ms
+  aviso: o gerador atrasou frente às latências; parte do que foi medido é o próprio gerador disputando o GIL. Rodem o serviço em outro processo e usem `fn` como cliente.
+    lote médio 3.11 · utilização 86%
+carga 4800 req/s, 64 thr           p50=    3.05 ms  p95=   43.28 ms  p99=  105.48 ms  CV=215.3%  n=38247
+  vazão atendida 4,809 req/s · serviço p50 2.61 ms · atraso do gerador p99 37.14 ms
+  aviso: o gerador atrasou frente às latências; parte do que foi medido é o próprio gerador disputando o GIL. Rodem o serviço em outro processo e usem `fn` como cliente.
+    lote médio 4.41 · utilização 88%
+carga 5600 req/s, 64 thr           p50=    3.67 ms  p95=  106.24 ms  p99=  131.10 ms  CV=171.1%  n=44642
+  vazão atendida 5,581 req/s · serviço p50 3.23 ms · atraso do gerador p99 81.12 ms
+  aviso: o gerador atrasou frente às latências; parte do que foi medido é o próprio gerador disputando o GIL. Rodem o serviço em outro processo e usem `fn` como cliente.
+    lote médio 5.63 · utilização 89%
+    -> saturou; para a varredura desta configuração
+carga 1600 req/s, 64 thr           p50=    1.65 ms  p95=    2.96 ms  p99=   29.72 ms  CV=274.0%  n=12836
+  vazão atendida 1,605 req/s · serviço p50 1.28 ms · atraso do gerador p99 5.13 ms
+  aviso: o gerador atrasou frente às latências; parte do que foi medido é o próprio gerador disputando o GIL. Rodem o serviço em outro processo e usem `fn` como cliente.
+carga 1600 req/s, 64 thr           p50=    1.38 ms  p95=    2.25 ms  p99=    3.56 ms  CV= 35.5%  n=12836
+  vazão atendida 1,605 req/s · serviço p50 1.01 ms · atraso do gerador p99 0.65 ms
+carga 1600 req/s, 64 thr           p50=    1.37 ms  p95=    2.33 ms  p99=   30.47 ms  CV=285.3%  n=12836
+  vazão atendida 1,605 req/s · serviço p50 1.00 ms · atraso do gerador p99 3.20 ms
+  aviso: o gerador atrasou frente às latências; parte do que foi medido é o próprio gerador disputando o GIL. Rodem o serviço em outro processo e usem `fn` como cliente.
+carga 1600 req/s, 64 thr           p50=    1.73 ms  p95=    3.75 ms  p99=   36.25 ms  CV=254.6%  n=12836
+  vazão atendida 1,604 req/s · serviço p50 1.34 ms · atraso do gerador p99 10.16 ms
+  aviso: o gerador atrasou frente às latências; parte do que foi medido é o próprio gerador disputando o GIL. Rodem o serviço em outro processo e usem `fn` como cliente.
+  fechado, 1 clientes: vazão 890 req/s · p50 1.15 · p95 1.46 · p99 1.63 ms
+  fechado, 2 clientes: vazão 2052 req/s · p50 0.86 · p95 1.53 · p99 1.81 ms
+  fechado, 4 clientes: vazão 3010 req/s · p50 1.30 · p95 1.86 · p99 2.32 ms
+  fechado, 8 clientes: vazão 4259 req/s · p50 1.83 · p95 2.68 · p99 3.32 ms
+
+==============================================================================
+CONFERÊNCIA: variante A (T02), 2 réplicas x 2 processos, a 1.600 req/s
+==============================================================================
+carga 800 req/s, 64 thr            p50=  399.29 ms  p95= 1195.04 ms  p99= 1246.84 ms  CV= 79.7%  n=6526
+  vazão atendida 714 req/s · serviço p50 73.66 ms · atraso do gerador p99 1.99 ms
+    lote médio 1.00 · utilização 84%
+    -> saturou; para a varredura desta configuração
+
+tempo total: 1104 s

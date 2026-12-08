@@ -1,0 +1,20 @@
+chamados gerados: 3200 (média de 1752 caracteres)
+featurização do conjunto: 1.6 s
+modelo: 23.61 M parâmetros (94 MB em fp32)
+pesos carregados de artefatos\modelos\professor_numba.pt (sem treino)
+artefato: artefatos\modelos\destilado_h1024_numba_int8.onnx (6.31 MB)
+artefato: artefatos\modelos\professor_numba_int8.onnx (23.64 MB)
+
+referência fixa (fp32 do T01, preprocess_rapido): macro-F1 0.9125
+professor_numba_fp32: queda de F1 -0.75 p.p. · IC 95% [-1.27, -0.22] · McNemar p=0.006 (41 só a referência acerta, 71 só a variante)
+  -> DENTRO do orçamento: com 95% de confiança, a queda de F1 é de no máximo -0.22 p.p. (orçamento: 1.00).
+professor_numba_int8: queda de F1 -0.75 p.p. · IC 95% [-1.27, -0.21] · McNemar p=0.006 (42 só a referência acerta, 72 só a variante)
+  -> DENTRO do orçamento: com 95% de confiança, a queda de F1 é de no máximo -0.21 p.p. (orçamento: 1.00).
+destilado_h1024_numba_fp32: queda de F1 +1.80 p.p. · IC 95% [+1.09, +2.47] · McNemar p=0.000 (138 só a referência acerta, 68 só a variante)
+  -> FORA do orçamento: com 95% de confiança, a queda de F1 passa de 1.09 p.p. (orçamento: 1.00).
+destilado_h1024_numba_int8: queda de F1 +1.80 p.p. · IC 95% [+1.09, +2.47] · McNemar p=0.000 (139 só a referência acerta, 69 só a variante)
+  -> FORA do orçamento: com 95% de confiança, a queda de F1 passa de 1.09 p.p. (orçamento: 1.00).
+t02_destilado_h1024_int8: queda de F1 +0.37 p.p. · IC 95% [+0.01, +0.73] · McNemar p=0.049 (33 só a referência acerta, 18 só a variante)
+  -> DENTRO do orçamento: com 95% de confiança, a queda de F1 é de no máximo 0.73 p.p. (orçamento: 1.00).
+
+salvo em artefatos/resultados_numba.json

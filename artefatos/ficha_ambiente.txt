@@ -1,0 +1,28 @@
+onde                     máquina própria (confirme)
+cpu                      Intel(R) Core(TM) i5-10400F CPU @ 2.90GHz
+nucleos_logicos          12
+ram                      15.9 GB
+l3                       
+simd                     SSE42 AVX F16C FMA3 AVX2
+sistema                  Windows-11-10.0.26300-SP0
+python                   3.13.6
+nucleos_fisicos          6
+freq_mhz                 2901 (máx. 2901)
+cpu_ocupada_pct          5.4
+torch                    2.15.0
+numpy                    2.5.5
+numba                    0.68.1
+onnx                     1.23.2
+onnxruntime              1.29.0
+psutil                   7.1.0
+threads_torch            6
+threads_interop_torch    6
+l3_manual                12 MB (Win32_Processor.L3CacheSize; a sonda não lê L3 no Windows)
+topologia                12 lógicas = 6 núcleos x 2 hyperthreads; pares (0,1) (2,3) (4,5) ...
+replica_0_cpus           [2, 3]
+replica_1_cpus           [4, 5]
+gerador_cpus             [6, 7, 8, 9, 10, 11]
+replica_fisica_cpus      [2, 4]
+energia                  desktop na tomada (sem bateria)
+duracao_carga_s          8.0
+aquecimento_carga_s      2.0
